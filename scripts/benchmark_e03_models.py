@@ -39,6 +39,7 @@ from services.postprocessing_service import (  # noqa: E402
 DEFAULT_OUTPUT_DIR = Path(".benchmarks/e03_models")
 BENCHMARK_RESPONSE_BYTES_PER_OUTPUT_TOKEN = 16
 MIN_BENCHMARK_RESPONSE_BYTES = 65536
+MINDVOX_USER_AGENT = "Mindvox-API-MVP/0.1 benchmark"
 
 
 @dataclass(frozen=True)
@@ -174,6 +175,7 @@ def post_chat_completion(
             "Authorization": f"Bearer {candidate.api_key}",
             "Content-Type": "application/json",
             "Accept": "application/json",
+            "User-Agent": MINDVOX_USER_AGENT,
         },
         method="POST",
     )

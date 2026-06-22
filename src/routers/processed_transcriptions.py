@@ -216,16 +216,13 @@ async def post_process_class_transcription(
         InputType,
         Form(
             description=(
-                "Required strict technical selector. Type exactly one lowercase "
-                "English value: audio or raw_text. In Swagger, raw_text_file "
-                "is also accepted as a user-friendly alias when uploading a "
-                ".txt transcript; the backend normalizes it to raw_text. Do "
-                "not translate these values and do not use accents. Use audio "
-                "when uploading audio_file. Use raw_text when pasting an "
-                "existing transcription. Use raw_text_file when uploading the "
-                ".txt field named raw_text_file. Example: audio for audio "
-                "upload. Example for pasted text: raw_text. Example for .txt "
-                "upload in Swagger: raw_text_file."
+                "Required selector. Choose one option from the Swagger list: "
+                "audio, raw_text, or raw_text_file. Choose audio when sending "
+                "audio_file. Choose raw_text when pasting an existing "
+                "transcription in raw_text. Choose raw_text_file when uploading "
+                "a .txt transcript in the raw_text_file field; the backend "
+                "normalizes this alias to raw_text. Do not translate these "
+                "values and do not use accents."
             ),
         ),
     ],
@@ -234,8 +231,8 @@ async def post_process_class_transcription(
         File(
             description=(
                 "Recorded audio file to transcribe before post-processing. "
-                "Fill this only when input_type is exactly audio. Leave this "
-                "empty when input_type is raw_text or when uploading "
+                "Fill this only when selecting input_type audio. Leave this "
+                "empty when selecting input_type raw_text or when uploading "
                 "raw_text_file. Supported formats are .wav and .m4a. "
                 "Example: class-2026-06-09.wav."
             ),
@@ -246,11 +243,12 @@ async def post_process_class_transcription(
         Form(
             description=(
                 "Raw transcription text to be post-processed. Fill this only "
-                "when input_type is exactly raw_text and you want to paste the "
-                "text directly. For long transcriptions, use raw_text_file "
-                "instead. This field starts empty by default; leave it empty "
-                "when uploading raw_text_file. Leave audio_file empty. Example: "
-                "a rough transcript copied from a previous STT run."
+                "when selecting input_type raw_text and pasting the text "
+                "directly. For long transcriptions, select raw_text_file and "
+                "upload a .txt file instead. This field starts empty by "
+                "default; leave it empty when uploading raw_text_file. Leave "
+                "audio_file empty. Example: a rough transcript copied from a "
+                "previous STT run."
             ),
         ),
     ] = "",
@@ -259,12 +257,11 @@ async def post_process_class_transcription(
         File(
             description=(
                 "Optional .txt file containing a raw transcription to be "
-                "post-processed. Use this only when input_type is exactly "
-                "raw_text, or when the Swagger input_type alias is "
-                "raw_text_file, and the transcript is too long to paste "
-                "comfortably in raw_text. Send either raw_text or "
-                "raw_text_file, not both. Leave raw_text and audio_file empty. "
-                "Example: e02-transcription.txt."
+                "post-processed. Use this when selecting input_type "
+                "raw_text_file, or when selecting input_type raw_text and the "
+                "transcript is too long to paste comfortably in raw_text. Send "
+                "either raw_text or raw_text_file, not both. Leave raw_text and "
+                "audio_file empty. Example: e02-transcription.txt."
             ),
         ),
     ] = None,

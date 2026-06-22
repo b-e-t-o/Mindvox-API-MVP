@@ -1,4 +1,5 @@
 import asyncio
+import io
 import ipaddress
 import json
 import os
@@ -7,6 +8,7 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
+from urllib import error as url_error
 
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
@@ -1936,9 +1938,8 @@ class ProcessedTranscriptionsEndpointTest(unittest.TestCase):
         input_type_description = request_properties["input_type"]["description"]
 
         self.assertIn("input_type", request_schema["required"])
-        self.assertIn("Example: audio", input_type_description)
         self.assertIn(
-            "Type exactly one lowercase English value",
+            "Choose one option from the Swagger list",
             input_type_description,
         )
         self.assertIn(
@@ -1946,7 +1947,11 @@ class ProcessedTranscriptionsEndpointTest(unittest.TestCase):
             input_type_description,
         )
         self.assertIn(
-            "raw_text_file is also accepted",
+            "Choose raw_text_file when uploading",
+            input_type_description,
+        )
+        self.assertIn(
+            "Choose audio when sending audio_file",
             input_type_description,
         )
         self.assertEqual(
@@ -1956,7 +1961,7 @@ class ProcessedTranscriptionsEndpointTest(unittest.TestCase):
         self.assertIn(".wav", request_properties["audio_file"]["description"])
         self.assertIn(".m4a", request_properties["audio_file"]["description"])
         self.assertIn(
-            "Leave this empty when input_type is raw_text",
+            "Leave this empty when selecting input_type raw_text",
             request_properties["audio_file"]["description"],
         )
         self.assertIn(
@@ -1964,7 +1969,7 @@ class ProcessedTranscriptionsEndpointTest(unittest.TestCase):
             request_properties["raw_text"]["description"],
         )
         self.assertIn(
-            "Fill this only when input_type is exactly raw_text",
+            "Fill this only when selecting input_type raw_text",
             request_properties["raw_text"]["description"],
         )
         for optional_field in [
@@ -2173,6 +2178,35 @@ class ProcessedTranscriptionsEndpointTest(unittest.TestCase):
                 OpenAICompatibleClient(settings).complete_json(
                     messages=[{"role": "user", "content": "hello"}]
                 )
+
+    def test_llm_client_retries_provider_rate_limit(self):
+        rate_limit_error = url_error.HTTPError(
+            "https://example.com/v1/chat/completions",
+            429,
+            "Too Many Requests",
+            {},
+            io.BytesIO(b'{"error":{"message":"try again in 1m2.5s"}}'),
+        )
+        body = json.dumps(
+            {"choices": [{"message": {"content": '{"didactic_text": "ok"}'}}]}
+        ).encode("utf-8")
+        fake_response = _FakeHTTPResponse(body)
+        settings = self._llm_client_settings(max_output_tokens=7)
+
+        with (
+            patch(
+                "services.llm_client.request.urlopen",
+                side_effect=[rate_limit_error, fake_response],
+            ) as urlopen,
+            patch("services.llm_client.time.sleep") as sleep,
+        ):
+            completion = OpenAICompatibleClient(settings).complete_json(
+                messages=[{"role": "user", "content": "hello"}]
+            )
+
+        self.assertEqual(completion.content, '{"didactic_text": "ok"}')
+        self.assertEqual(urlopen.call_count, 2)
+        sleep.assert_called_once_with(63.5)
 
     def test_benchmark_script_rejects_excessive_response_body(self):
         fake_response = _FakeHTTPResponse(b"x" * 65537)
