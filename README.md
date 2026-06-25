@@ -58,6 +58,7 @@ Verifica se a API esta rodando.
 Status: implementado.
 
 Recebe um arquivo de audio e devolve uma transcricao bruta. No modo real, usa `mlx-whisper` com o modelo `mlx-community/whisper-large-v3-turbo-fp16`.
+Em macOS Apple Silicon esse backend permanece preferencial. Em Windows e Linux, a E02 pode usar `openai-whisper` como backend local cross-platform.
 
 ### `POST /processed-transcriptions/v1.0.0`
 
@@ -89,10 +90,17 @@ cd /caminho/para/Mindvox-API-MVP
 uv sync
 ```
 
-Para transcricao real com `mlx-whisper`, instale tambem o extra de STT:
+Para transcricao real, instale tambem o extra de STT:
 
 ```bash
 uv sync --extra stt
+```
+
+O extra `stt` escolhe as dependencias por plataforma: `mlx-whisper` em macOS Apple Silicon e `openai-whisper` em Windows/Linux. Para forcar uma familia especifica:
+
+```bash
+uv sync --extra stt-mlx
+uv sync --extra stt-cross-platform
 ```
 
 O arquivo `.env` define o modo de execucao. Antes de iniciar a API em modo dev ou prod, carregue o `.env`:
@@ -351,18 +359,32 @@ MINDVOX_LOCAL_LLM_AUTOSTART=false
 O modo real de `POST /transcriptions/v1.0.0` usa:
 
 ```text
-mlx-whisper + mlx-community/whisper-large-v3-turbo-fp16
+MINDVOX_TRANSCRIPTION_BACKEND=auto
 ```
+
+Com `auto`, a selecao e:
+
+- macOS Apple Silicon: `mlx-whisper` com `mlx-community/whisper-large-v3-turbo-fp16`;
+- Windows ou Linux: `openai-whisper` com `turbo`.
+
+`openai-whisper` e biblioteca Python local baseada em PyTorch. Ela nao chama a API da OpenAI e nao depende do modo `provider` da E03. O modo `provider` continua sendo apenas para pos-processamento textual por LLM OpenAI-compatible, como Groq.
 
 Requisitos:
 
-- macOS em Apple Silicon;
-- dependencias instaladas com `uv sync --extra stt`;
+- dependencias instaladas com `uv sync --extra stt`, `uv sync --extra stt-mlx` ou `uv sync --extra stt-cross-platform`;
+- FFmpeg instalado e disponivel no `PATH`, especialmente para o backend `openai-whisper` e para formatos comprimidos;
 - internet no primeiro uso, caso o modelo ainda nao esteja no cache;
 - espaco em disco para modelo, cache e arquivos temporarios;
-- 16 GB de memoria unificada recomendados para aulas longas.
+- 16 GB de memoria recomendados para aulas longas, ajustando conforme backend e modelo.
 
-Windows, Linux, Mac Intel e maquinas sem MLX compativel podem rodar API, Swagger e modo teste mockado, mas nao sao o alvo do modo real de STT.
+Variaveis principais da E02:
+
+```env
+MINDVOX_TRANSCRIPTION_MODE=real
+MINDVOX_TRANSCRIPTION_BACKEND=auto
+MINDVOX_TRANSCRIPTION_MODEL=mlx-community/whisper-large-v3-turbo-fp16
+MINDVOX_TRANSCRIPTION_FALLBACK_MODEL=turbo
+```
 
 ### E03: Processamento Local
 
@@ -470,7 +492,9 @@ E02:
 
 ```text
 MINDVOX_TRANSCRIPTION_MODE
+MINDVOX_TRANSCRIPTION_BACKEND
 MINDVOX_TRANSCRIPTION_MODEL
+MINDVOX_TRANSCRIPTION_FALLBACK_MODEL
 MINDVOX_TRANSCRIPTION_OUTPUT_DIR
 MINDVOX_TRANSCRIPTION_TEXT_OUTPUT_DIR
 ```
